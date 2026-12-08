@@ -32,6 +32,16 @@
 
   var isLogin = /\/login\.html$/.test(location.pathname);
 
+  // A password-reset link carries "type=recovery" in the address. Note it now,
+  // before the sign-in library reads the link and clears the address, and
+  // make sure it always ends up on the "Choose a new password" screen.
+  var RECOVERY = /(^|[#&?])type=recovery(&|$)/.test(location.hash);
+  window.NDQ_RECOVERY = RECOVERY;
+  if (RECOVERY && !isLogin) {
+    location.replace(ROOT + "login.html" + location.hash);
+    return;
+  }
+
   // Hide the page until the session check finishes (not on the login page).
   if (!isLogin) {
     var hide = document.createElement("style");
