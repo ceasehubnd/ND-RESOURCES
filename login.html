@@ -116,8 +116,7 @@
     });
     // Already signed in (e.g. just confirmed email)? Go straight in.
     sb.auth.getSession().then(function (r) {
-      var isRecovery = /type=recovery/.test(location.hash);
-      if (r.data.session && !isRecovery && mode !== "reset") location.replace(home());
+      if (r.data.session && !window.NDQ_RECOVERY && mode !== "reset") location.replace(home());
     });
 
     // Google / Microsoft sign-in. Comes back to this page (keeping ?next=),
@@ -175,7 +174,8 @@
       p.catch(function () { msg("Something went wrong. Please try again."); }).then(done);
     };
   });
-  show("signin");
+  // Arriving from a password-reset email: go straight to "Choose a new password".
+  if (mode !== "reset") show(window.NDQ_RECOVERY ? "reset" : "signin");
 })();
 </script>
 </body>
