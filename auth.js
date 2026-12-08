@@ -98,7 +98,21 @@
       var session = res && res.data && res.data.session;
       if (!session) return toLogin();
       reveal();
-      var ready = function () { addSignOut(session.user); };
+      // Let page scripts (module.js, admin.html) know the session is ready.
+      window.NDQ_SESSION = session;
+      document.dispatchEvent(new CustomEvent("ndq:ready", { detail: { session: session, client: client } }));
+      var ready = function () {
+        addSignOut(session.user);
+        client.rpc("is_admin").then(function (r) {
+          if (!r || r.error || r.data !== true || document.getElementById("ndq-admin-link")) return;
+          var nav = document.querySelector(".topbar .tabs");
+          if (!nav) return;
+          var a = document.createElement("a");
+          a.id = "ndq-admin-link"; a.className = "tab"; a.href = ROOT + "admin.html"; a.textContent = "Admin";
+          var who = nav.querySelector(".ndq-user");
+          nav.insertBefore(a, who || null);
+        });
+      };
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready);
       else ready();
     });
