@@ -1,0 +1,73 @@
+# Publishes two sites from this repository to GitHub Pages:
+#   main branch -> https://ceasehubnd.github.io/ND-RESOURCES/        (production)
+#   dev  branch -> https://ceasehubnd.github.io/ND-RESOURCES/demo/   (demo)
+# Push to dev to update the demo. To release to production, open a pull
+# request from dev into main and merge it.
+name: Deploy production and demo
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  DEMO_SUPABASE_URL: https://yjdcrwwhpxseyagpqalb.supabase.co
+  DEMO_SUPABASE_KEY: sb_publishable_zasBtxLifGRgSodGC4qFMg_bpCzcdhY
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out production (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: prod
+
+      - name: Check out demo (dev)
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: dev
+
+      - name: Assemble site
+        run: |
+          set -euo pipefail
+          mkdir -p _site/demo
+          rsync -a --exclude '.git' --exclude '.github' --exclude '*.py' --exclude '.gitignore' prod/ _site/
+          rsync -a --exclude '.git' --exclude '.github' --exclude '*.py' --exclude '.gitignore' dev/ _site/demo/
+          # Point the demo copy at the cease-dev Supabase project and label it.
+          sed -i \
+            -e 's|var ENV = "production";|var ENV = "demo";|' \
+            -e "s|https://sqbwkbiskjgkmywuxewe.supabase.co|${DEMO_SUPABASE_URL}|" \
+            -e "s|sb_publishable_Ct1MdYJEUqQs9G80k0KaCw_sHANWQVF|${DEMO_SUPABASE_KEY}|" \
+            _site/demo/auth.js
+          grep -q 'var ENV = "demo";' _site/demo/auth.js
+          grep -q "${DEMO_SUPABASE_URL}" _site/demo/auth.js
+          # Keep the demo out of search engines.
+          find _site/demo -name '*.html' -exec sed -i '0,/<head>/s|<head>|<head>\n<meta name="robots" content="noindex, nofollow" />|' {} +
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

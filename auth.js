@@ -4,8 +4,25 @@
  * The publishable key is safe to ship in the browser.
  */
 (function () {
+  // Production values. The deploy workflow swaps these for the demo
+  // (cease-dev) project when it publishes the /demo/ copy of the site.
+  var ENV = "production";
   var SUPABASE_URL = "https://sqbwkbiskjgkmywuxewe.supabase.co";
   var SUPABASE_KEY = "sb_publishable_Ct1MdYJEUqQs9G80k0KaCw_sHANWQVF";
+  window.NDQ_ENV = ENV;
+
+  if (ENV === "demo") {
+    var addBanner = function () {
+      if (document.getElementById("ndq-demo-banner")) return;
+      var b = document.createElement("div");
+      b.id = "ndq-demo-banner";
+      b.textContent = "DEMO SITE — for testing only. Test accounts and data here are separate from the live dashboard.";
+      b.style.cssText = "background:#D14627;color:#fff;text-align:center;font:600 13px/1.4 system-ui,sans-serif;padding:6px 12px";
+      document.body.insertBefore(b, document.body.firstChild);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addBanner);
+    else addBanner();
+  }
 
   // Work out the site root from this script's own URL, so it works at a
   // domain root or under a GitHub Pages /repo-name/ path.
