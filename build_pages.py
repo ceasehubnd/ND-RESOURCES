@@ -634,9 +634,12 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
     },
     "cme-3.html": {
         "section": "CME Module",
-        "title": "5. Off-Label NRT for Youth",
+        "title": "5. NDSU Nursing — Off-Label Nicotine Replacement Therapy in Adolescents",
         "lede": "0.25 AMA PRA Category 1 Credit™ · 3–5 minutes",
         "body": """
+<div class="video-embed" style="position:relative;overflow:hidden;aspect-ratio:1920/1080;margin:0 0 20px;border-radius:8px;background:#000">
+  <iframe src="https://share.synthesia.io/embeds/videos/10064300-3b1e-496f-a34e-71598ace8c7d" loading="lazy" title="NDSU Nursing — Off-Label Nicotine Replacement Therapy in Adolescents" allowfullscreen allow="encrypted-media; fullscreen;" style="position:absolute;inset:0;width:100%;height:100%;border:none"></iframe>
+</div>
 <h3>Learning objectives</h3>
 <ul>
   <li>State the AAP recommendation for off-label NRT in adolescents.</li>
