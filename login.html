@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign in — NDQuits Clinician Dashboard</title>
+<link rel="stylesheet" href="styles.css?v=155" />
+<script src="auth.js"></script>
+<style>
+  .auth-wrap{max-width:420px;margin:3rem auto;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.08)}
+  .auth-wrap h2{margin:0 0 .25rem}
+  .auth-wrap p.lead{margin:0 0 1.25rem;color:#555;font-size:.95rem}
+  .auth-wrap label{display:block;font-weight:600;font-size:.9rem;margin:.9rem 0 .3rem}
+  .auth-wrap input{width:100%;padding:.65rem .75rem;border:1px solid #ccc;border-radius:8px;font-size:1rem;box-sizing:border-box}
+  .auth-wrap button.primary{width:100%;margin-top:1.25rem;padding:.75rem;border:0;border-radius:8px;background:#1f4e79;color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+  .auth-wrap button.primary:disabled{opacity:.6;cursor:default}
+  .auth-links{display:flex;justify-content:space-between;margin-top:1rem;font-size:.9rem}
+  .auth-links a{cursor:pointer;color:#1f4e79;text-decoration:underline}
+  .msg{margin-top:1rem;padding:.7rem .8rem;border-radius:8px;font-size:.9rem;display:none}
+  .msg.err{display:block;background:#fdecea;color:#8a1c12}
+  .msg.ok{display:block;background:#e8f5e9;color:#1b5e20}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">ND</div>
+    <div>
+      <h1>North Dakota Youth Tobacco &amp; Nicotine Cessation</h1>
+      <p class="sub">Clinician One-Stop Shop · NDQuits Youth Treatment Initiative</p>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="auth-wrap">
+    <h2 id="title">Sign in</h2>
+    <p class="lead" id="lead">Sign in with your email to open the clinician dashboard.</p>
+    <form id="form" novalidate>
+      <div id="email-row">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required />
+      </div>
+      <div id="pw-row">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" minlength="8" required />
+      </div>
+      <button class="primary" id="submit" type="submit">Sign in</button>
+    </form>
+    <div class="auth-links">
+      <a id="link-a">Create an account</a>
+      <a id="link-b">Forgot password?</a>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+</main>
+<script>
+(function () {
+  var mode = "signin"; // signin | signup | forgot | reset
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var next = params.get("next");
+  // Only allow same-site relative redirects.
+  if (!next || !/^\/(?!\/)/.test(next)) next = null;
+  var home = function () { return next || (window.NDQ_ROOT + "index.html"); };
+  var here = location.origin + location.pathname;
+
+  var MODES = {
+    signin: { title: "Sign in", lead: "Sign in with your email to open the clinician dashboard.", btn: "Sign in", pw: true, email: true, a: "Create an account", b: "Forgot password?" },
+    signup: { title: "Create an account", lead: "Use your work email. We'll send a link to confirm it.", btn: "Create account", pw: true, email: true, a: "Already have an account? Sign in", b: "" },
+    forgot: { title: "Reset your password", lead: "Enter your email and we'll send a reset link.", btn: "Send reset link", pw: false, email: true, a: "Back to sign in", b: "" },
+    reset:  { title: "Choose a new password", lead: "Enter a new password (at least 8 characters).", btn: "Save new password", pw: true, email: false, a: "", b: "" }
+  };
+
+  function show(m) {
+    mode = m; var c = MODES[m];
+    $("title").textContent = c.title; $("lead").textContent = c.lead; $("submit").textContent = c.btn;
+    $("pw-row").classList.toggle("hidden", !c.pw);
+    $("email-row").classList.toggle("hidden", !c.email);
+    $("password").autocomplete = (m === "signin") ? "current-password" : "new-password";
+    $("link-a").textContent = c.a; $("link-a").classList.toggle("hidden", !c.a);
+    $("link-b").textContent = c.b; $("link-b").classList.toggle("hidden", !c.b);
+    msg("");
+  }
+  function msg(text, ok) { var el = $("msg"); el.textContent = text; el.className = "msg" + (text ? (ok ? " ok" : " err") : ""); }
+
+  $("link-a").onclick = function () { show(mode === "signin" ? "signup" : "signin"); };
+  $("link-b").onclick = function () { show("forgot"); };
+
+  function whenReady(fn) {
+    if (window.ndqSupabase) return fn(window.ndqSupabase);
+    var t = setInterval(function () { if (window.ndqSupabase) { clearInterval(t); fn(window.ndqSupabase); } }, 50);
+    setTimeout(function () { clearInterval(t); if (!window.ndqSupabase) msg("Sign-in service could not load. Please refresh."); }, 10000);
+  }
+
+  whenReady(function (sb) {
+    sb.auth.onAuthStateChange(function (event) {
+      if (event === "PASSWORD_RECOVERY") show("reset");
+    });
+    // Already signed in (e.g. just confirmed email)? Go straight in.
+    sb.auth.getSession().then(function (r) {
+      var isRecovery = /type=recovery/.test(location.hash);
+      if (r.data.session && !isRecovery && mode !== "reset") location.replace(home());
+    });
+
+    $("form").onsubmit = function (e) {
+      e.preventDefault();
+      var email = $("email").value.trim(), pw = $("password").value;
+      if (MODES[mode].email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg("Enter a valid email address.");
+      if (MODES[mode].pw && pw.length < 8) return msg("Password must be at least 8 characters.");
+      $("submit").disabled = true; msg("");
+      var done = function () { $("submit").disabled = false; };
+      var p;
+      if (mode === "signin") {
+        p = sb.auth.signInWithPassword({ email: email, password: pw }).then(function (r) {
+          if (r.error) {
+            if (/confirm/i.test(r.error.message)) return msg("Please confirm your email first — check your inbox for the link.");
+            return msg("Email or password is incorrect.");
+          }
+          location.replace(home());
+        });
+      } else if (mode === "signup") {
+        p = sb.auth.signUp({ email: email, password: pw, options: { emailRedirectTo: here } }).then(function (r) {
+          if (r.error) return msg(r.error.message);
+          if (r.data.session) return location.replace(home());
+          msg("Check your email for a confirmation link, then come back and sign in.", true);
+        });
+      } else if (mode === "forgot") {
+        p = sb.auth.resetPasswordForEmail(email, { redirectTo: here }).then(function (r) {
+          if (r.error) return msg(r.error.message);
+          msg("If that email has an account, a reset link is on its way.", true);
+        });
+      } else {
+        p = sb.auth.updateUser({ password: pw }).then(function (r) {
+          if (r.error) return msg(r.error.message);
+          msg("Password updated. Opening the dashboard…", true);
+          setTimeout(function () { location.replace(window.NDQ_ROOT + "index.html"); }, 1200);
+        });
+      }
+      p.catch(function () { msg("Something went wrong. Please try again."); }).then(done);
+    };
+  });
+  show("signin");
+})();
+</script>
+</body>
+</html>
