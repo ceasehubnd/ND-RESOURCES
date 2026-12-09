@@ -29,7 +29,7 @@ TEMPLATE = """<!DOCTYPE html>
     </div>
   </div>
   <nav class="tabs">
-    <a class="tab" href="../index.html">← Back to Dashboard</a>
+    <a class="tab" href="../index.html">← Back to Dashboard</a>{modules_nav}
   </nav>
 </header>
 <main>
@@ -833,7 +833,9 @@ OUT = pathlib.Path(__file__).parent / "pages"
 OUT.mkdir(exist_ok=True)
 
 for fname, data in PAGES.items():
-    html = TEMPLATE.format(updated=LAST_UPDATED, **data)
+    modules_nav = ('\n    <a class="tab" href="../index.html#cme">← All CME Modules</a>'
+                   if data["section"].startswith("CME Module") else "")
+    html = TEMPLATE.format(updated=LAST_UPDATED, modules_nav=modules_nav, **data)
     (OUT / fname).write_text(html)
     print(f"wrote {fname}")
 

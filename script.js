@@ -18,6 +18,12 @@ function activate(tabName) {
 
 tabs.forEach(tab => tab.addEventListener('click', () => activate(tab.dataset.tab)));
 
+// Open the tab named in the address, e.g. index.html#cme (used by "All CME Modules" links).
+(function () {
+  const want = location.hash.slice(1);
+  if (want && [...tabs].some(t => t.dataset.tab === want)) activate(want);
+})();
+
 document.querySelectorAll('[data-jump]').forEach(el => {
   el.addEventListener('click', (e) => {
     const target = el.dataset.jump;
