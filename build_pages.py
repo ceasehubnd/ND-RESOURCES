@@ -629,9 +629,18 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
 <p>Reference: <a href="penn-state-index.html">Penn State Dependence Index quick page</a>.</p>
 """
     },
+    "cme-3-evidence.html": {
+        "section": "CME Module",
+        "title": "5A. Evidence Behind AAP Off-Label Recommendations",
+        "lede": "0.25 AMA PRA Category 1 Credit™ · 3–5 minutes",
+        "body": """
+<h3>Learning objectives</h3>
+<p class="muted">Learning objectives for this module will be added soon.</p>
+"""
+    },
     "cme-3.html": {
         "section": "CME Module",
-        "title": "5. NDSU Nursing — Off-Label Nicotine Replacement Therapy in Adolescents",
+        "title": "5B. Off-Label Nicotine Replacement Therapy in Adolescents",
         "lede": "0.25 AMA PRA Category 1 Credit™ · 3–5 minutes",
         "body": """
 <h3>Learning objectives</h3>
