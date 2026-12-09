@@ -562,70 +562,81 @@
 
     <h3 class="section-label">Tier 1 — first release</h3>
     <div class="cme-grid">
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="aap-act-model">
         <div class="cme-badge">In development</div>
         <h3>AAP Recommendations and ACT Model</h3>
+        <a href="pages/aap-act-model.html" class="link" hidden>Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="cme-3-evidence">
         <div class="cme-badge">Video coming soon</div>
         <h3>Evidence Behind AAP Off-Label Recommendations</h3>
         <a href="pages/cme-3-evidence.html" class="link">Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="cme-3">
         <div class="cme-badge">Video available</div>
         <h3>Off-Label Nicotine Replacement Therapy in Adolescents</h3>
         <a href="pages/cme-3.html" class="link">Watch the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="ecig-knowns-unknowns">
         <div class="cme-badge">In development</div>
         <h3>E-cigarettes: Knowns and Unknowns</h3>
+        <a href="pages/ecig-knowns-unknowns.html" class="link" hidden>Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="mental-health-nicotine">
         <div class="cme-badge">In development</div>
         <h3>Mental Health and Nicotine</h3>
+        <a href="pages/mental-health-nicotine.html" class="link" hidden>Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="nicotine-pouches-emerging">
         <div class="cme-badge">In development</div>
         <h3>Nicotine Pouches and Emerging Products</h3>
+        <a href="pages/nicotine-pouches-emerging.html" class="link" hidden>Open the module ▶</a>
       </div>
     </div>
 
     <h3 class="section-label">Tier 2 — following release</h3>
     <div class="cme-grid">
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="oral-cessation-medications">
         <div class="cme-badge">Planned</div>
         <h3>Oral cessation medications</h3>
         <p>A key treatment topic, likely as a standalone module.</p>
+        <a href="pages/oral-cessation-medications.html" class="link" hidden>Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="aarc-screening-tools">
         <div class="cme-badge">Planned</div>
         <h3>AAR/C and screening tools</h3>
         <p>May incorporate the 5 A's and ACT content.</p>
+        <a href="pages/aarc-screening-tools.html" class="link" hidden>Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="clinician-health-reasons">
         <div class="cme-badge">Pending</div>
         <h3>Clinician-focused health reasons to quit</h3>
         <p>Pending; some content may already be covered in E-cigarettes: Knowns and Unknowns.</p>
+        <a href="pages/clinician-health-reasons.html" class="link" hidden>Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="billing-coding-documentation">
         <div class="cme-badge">Under consideration</div>
         <h3>Billing, coding, and documentation</h3>
         <p>Potentially a practical module or companion handout.</p>
+        <a href="pages/billing-coding-documentation.html" class="link" hidden>Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="clinical-workflow-ehr">
         <div class="cme-badge">Under consideration</div>
         <h3>Clinical workflow, EHR, and documentation</h3>
         <p>Still under consideration, including consent, parent/guardian, and insurance considerations.</p>
+        <a href="pages/clinical-workflow-ehr.html" class="link" hidden>Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="systems-change-policy">
         <div class="cme-badge">Planned</div>
         <h3>Systems change, policy, and standing orders</h3>
         <p>Implementation guidance and downloadable tools.</p>
+        <a href="pages/systems-change-policy.html" class="link" hidden>Open the module ▶</a>
       </div>
-      <div class="cme-mod">
+      <div class="cme-mod" data-module="motivational-interviewing">
         <div class="cme-badge">Permissions pending</div>
         <h3>Motivational interviewing</h3>
         <p>Largely developed, with permissions still pending.</p>
+        <a href="pages/motivational-interviewing.html" class="link" hidden>Open the module ▶</a>
       </div>
     </div>
 
@@ -716,5 +727,18 @@
 </footer>
 
 <script src="script.js?v=155"></script>
+<script>
+document.addEventListener("ndq:ready", function (e) {
+  e.detail.client.from("modules").select("slug, video_url, pretest_url").then(function (r) {
+    if (r.error) return;
+    r.data.forEach(function (m) {
+      var card = document.querySelector('.cme-mod[data-module="' + m.slug + '"]');
+      if (!card || !(m.video_url || m.pretest_url)) return;
+      var a = card.querySelector("a.link"); if (a) a.hidden = false;
+      var b = card.querySelector(".cme-badge"); if (b && m.video_url) b.textContent = "Video available";
+    });
+  });
+});
+</script>
 </body>
 </html>

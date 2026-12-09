@@ -52,6 +52,94 @@ TEMPLATE = """<!DOCTYPE html>
 """
 
 PAGES = {
+    "aap-act-model.html": {
+        "section": "CME Module · Tier 1",
+        "title": "AAP Recommendations and ACT Model",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "ecig-knowns-unknowns.html": {
+        "section": "CME Module · Tier 1",
+        "title": "E-cigarettes: Knowns and Unknowns",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "mental-health-nicotine.html": {
+        "section": "CME Module · Tier 1",
+        "title": "Mental Health and Nicotine",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "nicotine-pouches-emerging.html": {
+        "section": "CME Module · Tier 1",
+        "title": "Nicotine Pouches and Emerging Products",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "oral-cessation-medications.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Oral cessation medications",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "aarc-screening-tools.html": {
+        "section": "CME Module · Tier 2",
+        "title": "AAR/C and screening tools",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "clinician-health-reasons.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Clinician-focused health reasons to quit",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "billing-coding-documentation.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Billing, coding, and documentation",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "clinical-workflow-ehr.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Clinical workflow, EHR, and documentation",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "systems-change-policy.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Systems change, policy, and standing orders",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "motivational-interviewing.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Motivational interviewing",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
     "screening-script.html": {
         "section": "Treatment Algorithm · Step 1",
         "title": "AAP Screening Script",
@@ -631,7 +719,7 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
     },
     "cme-3-evidence.html": {
         "section": "CME Module",
-        "title": "5A. Evidence Behind AAP Off-Label Recommendations",
+        "title": "Evidence Behind AAP Off-Label Recommendations",
         "lede": "0.25 AMA PRA Category 1 Credit™ · 3–5 minutes",
         "body": """
 <h3>Learning objectives</h3>
@@ -640,7 +728,7 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
     },
     "cme-3.html": {
         "section": "CME Module",
-        "title": "5B. Off-Label Nicotine Replacement Therapy in Adolescents",
+        "title": "Off-Label Nicotine Replacement Therapy in Adolescents",
         "lede": "0.25 AMA PRA Category 1 Credit™ · 3–5 minutes",
         "body": """
 <h3>Learning objectives</h3>
