@@ -352,49 +352,56 @@ if (searchBox) {
   });
 }
 
-// ---------- Suggest a Topic (stored in localStorage) ----------
-const SUGGEST_KEY = 'ndq_suggested_topics_v1';
-
-function loadSuggestions() {
-  try { return JSON.parse(localStorage.getItem(SUGGEST_KEY) || '[]'); }
-  catch (e) { return []; }
-}
-function saveSuggestions(list) {
-  localStorage.setItem(SUGGEST_KEY, JSON.stringify(list));
+// ---------- Suggest a Topic (shared; each new suggestion is emailed to the CEASE team) ----------
+function escHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function suggestMsg(text, bad) {
+  let m = document.getElementById('suggestMsg');
+  if (!m) { m = document.createElement('div'); m.id = 'suggestMsg'; m.style.cssText = 'font-size:12px;margin:6px 0';
+    document.getElementById('suggestForm').after(m); }
+  m.style.color = bad ? '#b42318' : '#1f7a4a'; m.textContent = text;
 }
 function renderSuggestions() {
-  const list = loadSuggestions();
   const box = document.getElementById('suggestList');
-  if (!box) return;
-  if (!list.length) {
-    box.innerHTML = '<div class="muted" style="font-size:12px;padding:6px 0;">No suggestions yet — be the first!</div>';
-    return;
-  }
-  box.innerHTML = list
-    .sort((a, b) => b.votes - a.votes)
-    .map((s, i) => `<div class="item"><span>${s.text}</span><button class="vote" data-idx="${i}" title="upvote">▲ ${s.votes}</button></div>`)
-    .join('');
-  box.querySelectorAll('.vote').forEach(b => {
-    b.addEventListener('click', () => {
-      const list = loadSuggestions();
-      const sorted = list.sort((a, b) => b.votes - a.votes);
-      const idx = parseInt(b.dataset.idx, 10);
-      sorted[idx].votes += 1;
-      saveSuggestions(sorted);
-      renderSuggestions();
-    });
+  const sb = window.ndqSupabase;
+  if (!box || !sb || !window.NDQ_SESSION) return;
+  sb.from('topic_suggestion_list').select('*').order('votes', { ascending: false }).order('created_at').then(r => {
+    if (r.error) return;
+    if (!r.data.length) {
+      box.innerHTML = '<div class="muted" style="font-size:12px;padding:6px 0;">No suggestions yet — be the first!</div>';
+      return;
+    }
+    box.innerHTML = r.data.map(s =>
+      `<div class="item"><span>${escHtml(s.text)}</span><button class="vote" data-id="${s.id}" data-voted="${s.voted}" ` +
+      `title="${s.voted ? 'Remove your vote' : 'Vote for this topic'}"${s.voted ? ' style="background:#0b2545;color:#fff"' : ''}>▲ ${s.votes}</button></div>`).join('');
+    box.querySelectorAll('.vote').forEach(btn => btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const q = btn.dataset.voted === 'true'
+        ? sb.from('topic_votes').delete().eq('suggestion_id', id).eq('user_id', window.NDQ_SESSION.user.id)
+        : sb.from('topic_votes').insert({ suggestion_id: id });
+      btn.disabled = true;
+      q.then(() => renderSuggestions());
+    }));
   });
 }
 function handleSuggest(e) {
   e.preventDefault();
   const input = document.getElementById('suggestInput');
   const txt = input.value.trim();
-  if (!txt) return;
-  const list = loadSuggestions();
-  list.push({ text: txt, votes: 1, ts: Date.now() });
-  saveSuggestions(list);
-  input.value = '';
-  renderSuggestions();
+  const sb = window.ndqSupabase;
+  if (!txt || !sb) return;
+  const btn = e.target.querySelector('button'); if (btn) btn.disabled = true;
+  sb.functions.invoke('suggest-topic', { body: { text: txt } }).then(r => {
+    if (btn) btn.disabled = false;
+    if (r.error) {
+      const ctx = r.error.context;
+      return (ctx && ctx.json ? ctx.json() : Promise.resolve({})).then(b =>
+        suggestMsg((b && b.error) || 'Could not send your suggestion. Please try again.', true));
+    }
+    input.value = '';
+    suggestMsg('Thank you — your suggestion was sent to the CEASE team.');
+    renderSuggestions();
+  });
 }
 window.handleSuggest = handleSuggest;
-renderSuggestions();
+if (window.NDQ_SESSION) renderSuggestions();
+else document.addEventListener('ndq:ready', renderSuggestions);
