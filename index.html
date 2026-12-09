@@ -561,7 +561,7 @@
     <p class="muted">Short modules for ND clinicians, released in two phases. Modules are in development; credit details will be posted when accreditation is finalized.</p>
 
     <h3 class="section-label">Tier 1 — first release</h3>
-    <div class="cme-grid">
+    <div class="cme-grid" data-tier="1">
       <div class="cme-mod" data-module="aap-act-model">
         <div class="cme-badge">In development</div>
         <h3>AAP Recommendations and ACT Model</h3>
@@ -595,7 +595,7 @@
     </div>
 
     <h3 class="section-label">Tier 2 — following release</h3>
-    <div class="cme-grid">
+    <div class="cme-grid" data-tier="2">
       <div class="cme-mod" data-module="oral-cessation-medications">
         <div class="cme-badge">Planned</div>
         <h3>Oral cessation medications</h3>
@@ -727,18 +727,6 @@
 </footer>
 
 <script src="script.js?v=155"></script>
-<script>
-document.addEventListener("ndq:ready", function (e) {
-  e.detail.client.from("modules").select("slug, video_url, pretest_url").then(function (r) {
-    if (r.error) return;
-    r.data.forEach(function (m) {
-      var card = document.querySelector('.cme-mod[data-module="' + m.slug + '"]');
-      if (!card || !(m.video_url || m.pretest_url)) return;
-      var a = card.querySelector("a.link"); if (a) a.hidden = false;
-      var b = card.querySelector(".cme-badge"); if (b && m.video_url) b.textContent = "Video available";
-    });
-  });
-});
-</script>
+<script src="dashboard-modules.js"></script>
 </body>
 </html>

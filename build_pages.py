@@ -52,6 +52,14 @@ TEMPLATE = """<!DOCTYPE html>
 """
 
 PAGES = {
+    "module.html": {
+        "section": "CME Module",
+        "title": "Loading module…",
+        "lede": "",
+        "body": """
+<p class="muted">Loading…</p>
+"""
+    },
     "aap-act-model.html": {
         "section": "CME Module · Tier 1",
         "title": "AAP Recommendations and ACT Model",

@@ -4,6 +4,8 @@
 (function () {
   "use strict";
   var slug = (location.pathname.match(/\/pages\/([^\/]+)\.html$/) || [])[1];
+  var generic = slug === "module";          // pages/module.html?m=<slug> for modules added on the Admin page
+  if (generic) slug = new URLSearchParams(location.search).get("m");
   if (!slug) return;
 
   var sb, box, state, poll, tick, watched = 0, lastTick = 0;
@@ -34,6 +36,7 @@
       ".mf-bar{height:8px;background:#e5eaf0;border-radius:4px;overflow:hidden;flex:1;min-width:160px}.mf-bar i{display:block;height:100%;background:#1f7a4a}" +
       ".mf-pid{font-family:ui-monospace,monospace;background:#eef2f7;padding:2px 6px;border-radius:4px}" +
       ".mf-modal{position:fixed;inset:0;background:#0b254599;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}" +
+      ".mf-res{margin:6px 0 0;padding:0;list-style:none}.mf-res li{padding:7px 0;border-bottom:1px solid #eef2f7}" +
       ".mf-modal>div{background:#fff;border-radius:12px;width:min(920px,100%);max-height:94vh;overflow:auto;padding:18px}";
     document.head.appendChild(s);
   }
@@ -43,8 +46,53 @@
   }
 
   function load() {
-    return rpc("module_state", { p_module: slug }).then(function (s) { state = s; render(); })
-      .catch(function () { box.hidden = true; });   // database not set up yet: page works as before
+    return rpc("module_state", { p_module: slug }).then(function (s) {
+      state = s;
+      if (generic) fillHeader();
+      renderResources();
+      render();
+    }).catch(function () { box.hidden = true; });   // database not set up yet: page works as before
+  }
+
+  function fillHeader() {
+    var h = document.querySelector(".page-title"), lede = document.querySelector(".lede");
+    var card = box.parentNode.querySelector(".card");
+    if (!state || !state.module) {
+      if (h) h.textContent = "Module not found";
+      if (card) card.innerHTML = "<p>This module is not available. <a href='../index.html'>Back to the dashboard</a></p>";
+      return;
+    }
+    var m = state.module;
+    document.title = m.title + " — NDQuits Dashboard";
+    if (h) h.textContent = m.title;
+    if (lede) lede.textContent = m.tier ? "Tier " + m.tier + " CME module" : "CME module";
+    if (card) card.innerHTML = m.summary ? "<p>" + esc(m.summary) + "</p>"
+      : "<p class='muted'>Content for this module is in development.</p>";
+  }
+
+  // "Additional resources": links and files an admin attached to this module.
+  function renderResources() {
+    var list = (state && state.resources) || [];
+    var el = document.getElementById("module-resources");
+    if (!el) { el = document.createElement("div"); el.id = "module-resources"; el.className = "card";
+      var main = box.parentNode, after = main.querySelector(".card") || box; after.after(el); }
+    if (!list.length) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = "<h3>Additional resources</h3><ul class='mf-res'>" + list.map(function (r, i) {
+      return "<li>" + (r.kind === "file" ? "📄 " : "🔗 ") + "<a href='" + (r.kind === "link" ? esc(r.url) : "#") +
+        "' target='_blank' rel='noopener' data-i='" + i + "'>" + esc(r.label) + "</a></li>"; }).join("") + "</ul>";
+    Array.prototype.forEach.call(el.querySelectorAll("a[data-i]"), function (a) {
+      var r = list[+a.getAttribute("data-i")];
+      if (r.kind !== "file") return;
+      a.onclick = function (ev) {   // private files open through a short-lived signed link
+        ev.preventDefault();
+        var w = window.open("", "_blank");
+        sb.storage.from("module-files").createSignedUrl(r.storage_path, 600).then(function (x) {
+          if (x.error) { if (w) w.close(); alert("Could not open the file."); return; }
+          if (w) w.location = x.data.signedUrl; else location.href = x.data.signedUrl;
+        });
+      };
+    });
   }
 
   function stepClass(done, now) { return "mf-step" + (done ? " done" : now ? " now" : ""); }

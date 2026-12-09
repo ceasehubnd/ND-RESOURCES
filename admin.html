@@ -17,6 +17,7 @@
   .msg { font-size:13px; margin-left:8px; } .ok { color:#1f7a4a; } .bad { color:#b42318; }
   .mono { font-family:ui-monospace,monospace; font-size:12px; }
   details summary { cursor:pointer; font-weight:600; padding:6px 0; }
+  .res { background:#fafbfd; border:1px dashed #c9d3df; border-radius:8px; padding:10px 12px; margin:0 0 16px; }
   .grid { display:grid; grid-template-columns: 1fr 1fr; gap:8px 14px; } .grid label { font-size:12px; color:#5b6b7d; }
 </style>
 </head>
@@ -35,6 +36,13 @@
       <h2>Modules</h2>
       <p class="mf-note">Edit video and survey links here. Changes apply immediately on this site. Video length is used to
         check the video was watched (at least 90% of it).</p>
+      <div class="row" style="background:#f6f8fb;border:1px solid #d6dee8;border-radius:10px;padding:10px;margin:8px 0 4px">
+        <b>Add a new module</b>
+        <input id="new-title" placeholder="Module title" style="max-width:320px" />
+        <select id="new-tier" style="max-width:110px"><option value="1">Tier 1</option><option value="2" selected>Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option></select>
+        <select id="new-status" style="max-width:220px"><option value="draft">Draft (admins only)</option><option value="published">Published (on the dashboard)</option></select>
+        <button class="primary" id="new-add">Add module</button><span class="msg" id="new-msg"></span>
+      </div>
       <div id="modules"></div>
     </section>
 
@@ -77,41 +85,112 @@
   }
 
   // ---------------------------------------------------------------- modules
-  var FIELDS = [["title","Title","text"],["status","Status","select"],["video_url","Video URL (Synthesia)","url"],
-    ["video_seconds","Video length (seconds)","number"],["pretest_url","Pre-test Qualtrics link","url"],
-    ["posttest_url","Post-test Qualtrics link","url"],["pretest_survey_id","Pre-test survey ID (SV_…)","text"],
-    ["posttest_survey_id","Post-test survey ID (SV_…)","text"]];
+  var FIELDS = [["title","Title (shown on the card and page)","text"],["tier","Tier","tier"],["status","Status","select"],
+    ["summary","Short description (shown on the dashboard card)","text"],
+    ["video_url","Video URL (Synthesia)","url"],["video_seconds","Video length (seconds)","number"],
+    ["pretest_url","Pre-test Qualtrics link","url"],["posttest_url","Post-test Qualtrics link","url"],
+    ["pretest_survey_id","Pre-test survey ID (SV_…)","text"],["posttest_survey_id","Post-test survey ID (SV_…)","text"]];
+  var MODULES = [], RES = {};
+
+  function pageUrl(m) {
+    return STATIC.indexOf(m.slug) >= 0 ? "pages/" + m.slug + ".html" : "pages/module.html?m=" + encodeURIComponent(m.slug);
+  }
+  var STATIC = ["aap-act-model","cme-3-evidence","cme-3","ecig-knowns-unknowns","mental-health-nicotine",
+    "nicotine-pouches-emerging","oral-cessation-medications","aarc-screening-tools","clinician-health-reasons",
+    "billing-coding-documentation","clinical-workflow-ehr","systems-change-policy","motivational-interviewing",
+    "cme-1","cme-health-effects","cme-2","cme-penn-state","cme-4","cme-adolescent-friendly","cme-ehr-integration","cme-5","cme-6"];
+
+  function fieldHtml(m, f) {
+    var v = m[f[0]] == null ? "" : m[f[0]], input;
+    if (f[2] === "select") input = "<select data-f='status'>" + ["published","draft","hidden"].map(function (o) {
+      return "<option" + (o === v ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>";
+    else if (f[2] === "tier") input = "<select data-f='tier'><option value=''>Not on dashboard</option>" +
+      [1,2,3,4].map(function (t) { return "<option value='" + t + "'" + (t === m.tier ? " selected" : "") + ">Tier " + t + "</option>"; }).join("") + "</select>";
+    else input = "<input data-f='" + f[0] + "' type='" + f[2] + "' value='" + esc(v) + "' />";
+    return "<div><label>" + f[1] + "</label>" + input + "</div>";
+  }
+
+  function resourcesHtml(slug) {
+    var list = RES[slug] || [];
+    return "<div class='res'><b>Additional resources</b> <span class='mf-note'>(shown on the module page)</span>" +
+      (list.length ? "<table>" + list.map(function (r) {
+        return "<tr><td>" + (r.kind === "file" ? "📄 " : "🔗 ") + esc(r.label) + "</td><td class='mono'>" +
+          esc(r.kind === "file" ? r.storage_path.split("/").pop() : r.url) + "</td><td style='text-align:right'>" +
+          "<button class='tab' data-del='" + r.id + "'>Remove</button></td></tr>"; }).join("") + "</table>"
+        : "<p class='mf-note'>None yet.</p>") +
+      "<div class='row' style='margin-top:8px'><input data-r='label' placeholder='Label, e.g. AAP policy statement' style='max-width:260px' />" +
+      "<input data-r='url' type='url' placeholder='https://… (for a link)' style='max-width:280px' />" +
+      "<button class='tab' data-add='link'>Add link</button></div>" +
+      "<div class='row' style='margin-top:6px'><input data-r='file' type='file' accept='.pdf,.docx,.pptx,.png,.jpg,.jpeg' style='max-width:300px' />" +
+      "<button class='tab' data-add='file'>Upload file</button><span class='msg' data-rmsg></span></div></div>";
+  }
 
   function loadModules() {
-    sb.from("modules").select("*").order("sort_order").then(function (r) {
-      if (r.error) { $("modules").textContent = r.error.message; return; }
-      var shownOld = false;
-      $("modules").innerHTML = "<h3 class='section-label'>Dashboard modules (Tier 1 and Tier 2)</h3>" + r.data.map(function (m) {
-        var head = "";
-        if (m.sort_order >= 100 && !shownOld) { shownOld = true;
-          head = "<h3 class='section-label' style='margin-top:18px'>Older module pages (not linked from the dashboard cards)</h3>"; }
-        var inputs = FIELDS.map(function (f) {
-          var v = m[f[0]] == null ? "" : m[f[0]], input;
-          if (f[2] === "select") input = "<select data-f='status'>" + ["published","draft","hidden"].map(function (o) {
-            return "<option" + (o === v ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>";
-          else input = "<input data-f='" + f[0] + "' type='" + f[2] + "' value='" + esc(v) + "' />";
-          return "<div><label>" + f[1] + "</label>" + input + "</div>";
-        }).join("");
-        return head + "<details data-slug='" + esc(m.slug) + "'><summary>" + esc(m.title) + " <span class='mono'>(" + esc(m.slug) +
-          ")</span></summary><div class='grid'>" + inputs + "</div><div class='row' style='margin:10px 0 14px'>" +
-          "<button class='primary'>Save</button><span class='msg'></span></div></details>";
+    Promise.all([sb.from("modules").select("*").order("sort_order"),
+                 sb.from("module_resources").select("*").order("sort_order").order("created_at")]).then(function (rs) {
+      if (rs[0].error) { $("modules").textContent = rs[0].error.message; return; }
+      MODULES = rs[0].data; RES = {};
+      (rs[1].data || []).forEach(function (r) { (RES[r.module_slug] = RES[r.module_slug] || []).push(r); });
+      var groups = {};
+      MODULES.forEach(function (m) { var k = m.tier ? "Tier " + m.tier : "zz"; (groups[k] = groups[k] || []).push(m); });
+      var html = Object.keys(groups).sort().map(function (k) {
+        return "<h3 class='section-label' style='margin-top:16px'>" + (k === "zz" ? "Older module pages (not on the dashboard)" : k) + "</h3>" +
+          groups[k].map(function (m) {
+            return "<details data-slug='" + esc(m.slug) + "'><summary>" + esc(m.title) +
+              (m.status !== "published" ? " <span class='mf-note'>(" + esc(m.status) + ")</span>" : "") +
+              (m.video_url ? " 🎬" : "") + ((RES[m.slug] || []).length ? " 📎" + RES[m.slug].length : "") +
+              "</summary><div class='grid'>" + FIELDS.map(function (f) { return fieldHtml(m, f); }).join("") + "</div>" +
+              "<div class='row' style='margin:10px 0'><button class='primary' data-save>Save</button><span class='msg' data-msg></span>" +
+              "<a href='" + pageUrl(m) + "' target='_blank' style='margin-left:auto'>Open page ↗</a></div>" +
+              resourcesHtml(m.slug) + "</details>";
+          }).join("");
       }).join("");
-      Array.prototype.forEach.call($("modules").querySelectorAll("details"), function (d) {
-        d.querySelector("button").onclick = function () { saveModule(d); };
+      $("modules").innerHTML = html;
+      Array.prototype.forEach.call($("modules").querySelectorAll("details"), wire);
+    });
+  }
+
+  function wire(d) {
+    var slug = d.getAttribute("data-slug"), rmsg = d.querySelector("[data-rmsg]");
+    d.querySelector("[data-save]").onclick = function () { saveModule(d); };
+    function say(t, ok) { rmsg.className = "msg " + (ok ? "ok" : "bad"); rmsg.textContent = t; }
+    function reopen() { loadModules(); loadActivity(); setTimeout(function () {
+      var x = $("modules").querySelector("details[data-slug='" + slug + "']"); if (x) x.open = true; }, 400); }
+    d.querySelector("[data-add='link']").onclick = function () {
+      var label = d.querySelector("[data-r='label']").value.trim(), url = d.querySelector("[data-r='url']").value.trim();
+      if (!label || !/^https:\/\//.test(url)) return say("Enter a label and a link starting with https://");
+      sb.from("module_resources").insert({ module_slug: slug, kind: "link", label: label, url: url,
+        sort_order: (RES[slug] || []).length }).then(function (r) { if (r.error) return say(r.error.message); reopen(); });
+    };
+    d.querySelector("[data-add='file']").onclick = function () {
+      var f = d.querySelector("[data-r='file']").files[0];
+      var label = d.querySelector("[data-r='label']").value.trim() || (f && f.name.replace(/\.[^.]+$/, ""));
+      if (!f) return say("Choose a file first");
+      if (f.size > 25 * 1024 * 1024) return say("Files must be 25 MB or smaller");
+      var path = slug + "/" + Date.now() + "-" + f.name.replace(/[^A-Za-z0-9._-]+/g, "_");
+      say("Uploading…", true);
+      sb.storage.from("module-files").upload(path, f, { contentType: f.type }).then(function (u) {
+        if (u.error) return say(u.error.message);
+        sb.from("module_resources").insert({ module_slug: slug, kind: "file", label: label, storage_path: path,
+          sort_order: (RES[slug] || []).length }).then(function (r) { if (r.error) return say(r.error.message); reopen(); });
       });
+    };
+    Array.prototype.forEach.call(d.querySelectorAll("[data-del]"), function (btn) {
+      btn.onclick = function () {
+        var r = (RES[slug] || []).filter(function (x) { return x.id === btn.getAttribute("data-del"); })[0];
+        if (!r || !window.confirm("Remove \"" + r.label + "\" from this module?")) return;
+        var gone = r.kind === "file" ? sb.storage.from("module-files").remove([r.storage_path]) : Promise.resolve({});
+        gone.then(function () { return sb.from("module_resources").delete().eq("id", r.id); })
+          .then(function (x) { if (x && x.error) return say(x.error.message); reopen(); });
+      };
     });
   }
 
   function saveModule(d) {
-    var msg = d.querySelector(".msg"), patch = {};
+    var msg = d.querySelector("[data-msg]"), patch = {};
     Array.prototype.forEach.call(d.querySelectorAll("[data-f]"), function (el) {
       var v = el.value.trim(); var f = el.getAttribute("data-f");
-      patch[f] = v === "" ? null : (f === "video_seconds" ? parseInt(v, 10) : v);
+      patch[f] = v === "" ? null : (f === "video_seconds" || f === "tier" ? parseInt(v, 10) : v);
     });
     if (!patch.title) { msg.className = "msg bad"; msg.textContent = "Title is required"; return; }
     msg.className = "msg"; msg.textContent = "Saving…";
@@ -120,6 +199,24 @@
       msg.className = "msg ok"; msg.textContent = "Saved"; loadActivity();
     });
   }
+
+  // New module: card on the dashboard in its tier, page at pages/module.html?m=<slug>.
+  $("new-add").onclick = function () {
+    var title = $("new-title").value.trim(), tier = parseInt($("new-tier").value, 10), msg = $("new-msg");
+    if (!title) { msg.className = "msg bad"; msg.textContent = "Enter a title"; return; }
+    var base = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "module";
+    var slug = base, n = 2;
+    while (MODULES.some(function (m) { return m.slug === slug; })) slug = base + "-" + n++;
+    var max = Math.max.apply(null, [0].concat(MODULES.filter(function (m) { return m.sort_order < 100; })
+      .map(function (m) { return m.sort_order; })));
+    sb.from("modules").insert({ slug: slug, title: title, tier: tier, status: $("new-status").value, sort_order: max + 1 })
+      .then(function (r) {
+        if (r.error) { msg.className = "msg bad"; msg.textContent = r.error.message; return; }
+        msg.className = "msg ok"; msg.textContent = "Added. Open it below to add a video, surveys and resources.";
+        $("new-title").value = ""; loadModules(); loadActivity();
+        setTimeout(function () { var x = $("modules").querySelector("details[data-slug='" + slug + "']"); if (x) { x.open = true; x.scrollIntoView(); } }, 500);
+      });
+  };
 
   // ---------------------------------------------------------------- progress
   function loadProgress() {
