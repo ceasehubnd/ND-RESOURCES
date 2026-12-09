@@ -37,7 +37,8 @@
       ".mf-pid{font-family:ui-monospace,monospace;background:#eef2f7;padding:2px 6px;border-radius:4px}" +
       ".mf-modal{position:fixed;inset:0;background:#0b254599;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}" +
       ".mf-res{margin:6px 0 0;padding:0;list-style:none}.mf-res li{padding:7px 0;border-bottom:1px solid #eef2f7}" +
-      ".mf-modal>div{background:#fff;border-radius:12px;width:min(920px,100%);max-height:94vh;overflow:auto;padding:18px}";
+      ".mf-modal>div{background:#fff;border-radius:12px;width:min(920px,100%);max-height:94vh;overflow:auto;padding:18px}" +
+      "@media(max-width:600px){.mf-steps .mf-step{flex:1 1 100%}body .mf-modal{padding:0}body .mf-modal>div{max-height:100vh;border-radius:0;padding:12px}.mf-modal iframe{height:80vh}}";
     document.head.appendChild(s);
   }
 

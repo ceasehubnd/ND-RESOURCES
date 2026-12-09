@@ -24,6 +24,14 @@
   .grid { display:grid; grid-template-columns: 1fr 1fr; gap:8px 14px; } .grid label { font-size:12px; color:#5b6b7d; }
   #adm-role, .acc-role { width:auto !important; min-width:100px; display:inline-block; }
   .acc-active { width:18px; height:18px; }
+  @media (max-width: 700px) {
+    main { padding: 12px; }
+    .adm-card { padding: 12px; }
+    .grid { grid-template-columns: 1fr; }
+    table { display: block; overflow-x: auto; white-space: nowrap; }
+    .row > input, .row > select { max-width: 100% !important; flex: 1 1 100%; }
+    .row button { flex: 1 1 auto; }
+  }
 </style>
 </head>
 <body class="subpage">

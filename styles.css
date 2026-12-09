@@ -867,3 +867,26 @@ footer {
 
 /* Placeholder CME cards: badge sits above the title instead of overlapping it */
 div.cme-mod .cme-badge { position: static; display: inline-block; margin-bottom: 8px; }
+
+/* ---------- Phone fixes (added) ---------- */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video, iframe, svg { max-width: 100%; }
+table { max-width: 100%; }
+@media (max-width: 700px) {
+  /* tab bar: one scrollable row instead of a tall wrapped stack */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin: 0 -18px; padding: 0 18px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 12px 14px; white-space: nowrap; flex: 0 0 auto; font-size: 14px; }
+  main { padding: 14px; }
+  .card, .hero, .start-here { padding: 18px 16px; }
+  .node { min-width: 0; max-width: 100%; width: 100%; }
+  .node.small { min-width: 0; }
+  .modal { padding: 24px 18px 18px; max-height: 88vh; }
+  .suggest-box input { min-width: 0; width: 100%; }
+  .cme-grid { grid-template-columns: 1fr; }
+  .card table, .page-body table, main table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  button, .primary, a.btn, input, select, textarea { min-height: 40px; }
+  input, select, textarea { font-size: 16px; } /* stops iOS zooming in on tap */
+  .two-col { grid-template-columns: 1fr; }
+  iframe { width: 100%; }
+}
