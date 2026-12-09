@@ -30,7 +30,7 @@
           if (m.status === "hidden") { if (card) card.remove(); return; }
           var ready = !!(m.video_url || m.pretest_url);
           if (!card) {
-            if (!m.tier || m.status !== "published") return;
+            if (!m.tier) return;  // drafts only reach testers/admins (database rule)
             var grid = gridFor(m.tier); if (!grid) return;
             card = document.createElement("div");
             card.className = "cme-mod"; card.setAttribute("data-module", m.slug);
@@ -38,13 +38,17 @@
               "<a href='pages/module.html?m=" + encodeURIComponent(m.slug) + "' class='link' hidden>Open the module ▶</a>";
             grid.appendChild(card);
           }
+          if (m.status === "draft") {
+            var b = card.querySelector(".cme-badge");
+            if (b) { b.textContent = "Draft — testers only"; b.style.background = "#fff4d6"; b.style.color = "#7a4b00"; }
+          }
           if (m.summary) {
             var p = card.querySelector("p.ndq-summary");
             if (!p) { p = document.createElement("p"); p.className = "ndq-summary"; card.querySelector("h3").after(p); }
             p.textContent = m.summary;
           }
           var a = card.querySelector("a.link"); if (a && ready) a.hidden = false;
-          var b = card.querySelector(".cme-badge"); if (b && m.video_url) b.textContent = "Video available";
+          var b = card.querySelector(".cme-badge"); if (b && m.video_url && m.status !== "draft") b.textContent = "Video available";
         });
       });
   }

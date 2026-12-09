@@ -8,7 +8,7 @@
   if (generic) slug = new URLSearchParams(location.search).get("m");
   if (!slug) return;
 
-  var sb, box, state, poll, tick, watched = 0, lastTick = 0;
+  var sb, box, state, poll, tick, watched = 0, lastTick = 0, role = null;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -114,7 +114,17 @@
       "</div><div class='mf-pane' id='mf-pane'></div>" +
       "<p class='mf-note' style='margin-top:8px'>Your participant ID: <span class='mf-pid'>" + esc(state.participant_id) +
       "</span> — your surveys are linked by this ID, not your email.</p>";
+    if (role) h += "<div class='mf-note' style='margin-top:10px;padding:8px 10px;background:#fff4d6;border-radius:8px'>" +
+      "<b>" + (role === "admin" ? "Admin" : "Tester") + " view</b>" + (m.status === "draft" ? " — this module is a draft; only testers and admins can see it." : ".") +
+      " Your results are marked as team test data. <button class='tab' id='mf-reset' style='margin-left:6px'>Reset my progress</button></div>";
     box.innerHTML = h;
+    var rs = document.getElementById("mf-reset");
+    if (rs) rs.onclick = function () {
+      if (!window.confirm("Start this module over? Your pre-test, video and post-test progress for this module will be cleared.")) return;
+      rs.disabled = true;
+      rpc("reset_my_progress", { p_module: slug }).then(function (s) { state = s; render(); })
+        .catch(function (e) { rs.disabled = false; window.alert(e.message); });
+    };
     var pane = document.getElementById("mf-pane");
     if (current === 1) surveyStep(pane, "pre");
     else if (current === 2) videoStep(pane, m);
@@ -209,7 +219,8 @@
     sb = client || window.ndqSupabase;
     box = document.getElementById("module-flow");
     if (!sb || !box) return;
-    css(); load();
+    css();
+    rpc("my_role").catch(function () { return null; }).then(function (r) { role = r; load(); });
   }
   if (window.NDQ_SESSION) init(window.ndqSupabase);
   else document.addEventListener("ndq:ready", function (e) { init(e.detail.client); });

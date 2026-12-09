@@ -56,11 +56,13 @@
     </section>
 
     <section class="adm-card">
-      <h2>Admins</h2>
+      <h2>People &amp; access</h2>
       <div class="row"><input id="adm-email" type="email" placeholder="name@example.org" style="max-width:320px" />
-        <button class="primary" id="adm-add">Add admin / invite</button><span class="msg" id="adm-msg"></span></div>
-      <p class="mf-note">If the person already has a confirmed account they become an admin now; otherwise they become one
-        when they sign up and confirm this email.</p>
+        <select id="adm-role"><option value="tester">Tester</option><option value="admin">Admin</option></select>
+        <button class="primary" id="adm-add">Give access / invite</button><span class="msg" id="adm-msg"></span></div>
+      <p class="mf-note"><b>Tester</b>: can see draft modules and reset their own progress to test a module again. No admin panel, no editing.
+        <b>Admin</b>: everything on this page. Untick <b>Active</b> to switch someone's access off without removing them; tick it to switch it back on.
+        People who don't have an account yet get their role when they sign up with this email.</p>
       <div id="admins"></div>
     </section>
 
@@ -231,39 +233,53 @@
     sb.from("evaluation_pairs").select("*").order("module_slug").then(function (r) {
       if (r.error) { $("progress").textContent = r.error.message; return; }
       if (!r.data.length) { $("progress").innerHTML = "<p class='mf-note'>No one has started a module yet.</p>"; return; }
-      $("progress").innerHTML = "<table><tr><th>Participant</th><th>Module</th><th>Pre-test</th><th>Video</th><th>Post-test</th><th>Pre response</th><th>Post response</th></tr>" +
+      $("progress").innerHTML = "<table><tr><th>Participant</th><th>Module</th><th>Pre-test</th><th>Video</th><th>Post-test</th><th>Pre response</th><th>Post response</th><th>Who</th></tr>" +
         r.data.map(function (p) {
           return "<tr><td class='mono'>" + esc(p.participant_id) + "</td><td>" + esc(p.module_slug) + "</td><td>" + when(p.pretest_completed_at) +
             "</td><td>" + when(p.video_completed_at) + "</td><td>" + when(p.posttest_completed_at) + "</td><td class='mono'>" +
-            esc(p.pre_response_id || "") + "</td><td class='mono'>" + esc(p.post_response_id || "") + "</td></tr>";
+            esc(p.pre_response_id || "") + "</td><td class='mono'>" + esc(p.post_response_id || "") + "</td><td>" + (p.team ? "<span class='mf-note'>Team (test)</span>" : "Clinician") + "</td></tr>";
         }).join("") + "</table>";
     });
   }
 
   // ---------------------------------------------------------------- admins
+  function admMsg(err, text) { $("adm-msg").className = "msg " + (err ? "bad" : "ok"); $("adm-msg").textContent = text; }
+  function roleSel(role) {
+    return "<select class='acc-role'><option value='tester'" + (role === "tester" ? " selected" : "") + ">Tester</option>" +
+      "<option value='admin'" + (role === "admin" ? " selected" : "") + ">Admin</option></select>";
+  }
   function loadAdmins() {
-    Promise.all([sb.from("admin_roles").select("email, granted_at").order("granted_at"),
-                 sb.from("admin_invites").select("email, invited_at, accepted_at").is("accepted_at", null)]).then(function (rs) {
-      var rows = (rs[0].data || []).map(function (a) { return [a.email, "Admin since " + when(a.granted_at)]; })
-        .concat((rs[1].data || []).map(function (i) { return [i.email, "Invited " + when(i.invited_at) + " — waiting for sign-up"]; }));
-      $("admins").innerHTML = "<table>" + rows.map(function (r) {
-        return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td><td style='text-align:right'><button class='tab' data-e='" +
-          esc(r[0]) + "'>Remove</button></td></tr>"; }).join("") + "</table>";
-      Array.prototype.forEach.call($("admins").querySelectorAll("button"), function (b) {
-        b.onclick = function () {
-          var e = b.getAttribute("data-e");
-          if (!window.confirm("Remove admin access for " + e + "?")) return;
-          sb.rpc("revoke_admin", { p_email: e }).then(function (r) { $("adm-msg").className = "msg " + (r.error ? "bad" : "ok");
-            $("adm-msg").textContent = r.error ? r.error.message : e + ": " + r.data; loadAdmins(); loadActivity(); });
+    Promise.all([sb.from("admin_roles").select("email, role, active, granted_at").order("granted_at"),
+                 sb.from("admin_invites").select("email, role, invited_at, accepted_at").is("accepted_at", null)]).then(function (rs) {
+      var rows = (rs[0].data || []).map(function (a) {
+          return { email: a.email, role: a.role, active: a.active, invite: false, note: "Since " + when(a.granted_at) }; })
+        .concat((rs[1].data || []).map(function (i) {
+          return { email: i.email, role: i.role, active: true, invite: true, note: "Invited " + when(i.invited_at) + " — waiting for sign-up" }; }));
+      $("admins").innerHTML = "<table><tr><th>Email</th><th>Role</th><th>Active</th><th>Status</th><th></th></tr>" + rows.map(function (r) {
+        return "<tr data-e='" + esc(r.email) + "'" + (r.active ? "" : " style='opacity:.55'") + "><td>" + esc(r.email) + "</td><td>" + roleSel(r.role) +
+          "</td><td>" + (r.invite ? "—" : "<input type='checkbox' class='acc-active'" + (r.active ? " checked" : "") + " />") +
+          "</td><td>" + esc(r.active ? r.note : "Access switched off") + "</td><td style='text-align:right'><button class='tab acc-rm'>Remove</button></td></tr>";
+      }).join("") + "</table>";
+      Array.prototype.forEach.call($("admins").querySelectorAll("tr[data-e]"), function (tr) {
+        var e = tr.getAttribute("data-e"), sel = tr.querySelector(".acc-role"), chk = tr.querySelector(".acc-active");
+        function save() {
+          sb.rpc("set_access", { p_email: e, p_role: sel.value, p_active: chk ? chk.checked : true }).then(function (r) {
+            admMsg(r.error, r.error ? r.error.message : e + ": " + (sel.value === "admin" ? "Admin" : "Tester") + (chk && !chk.checked ? ", switched off" : ""));
+            loadAdmins(); loadActivity();
+          });
+        }
+        sel.onchange = save; if (chk) chk.onchange = save;
+        tr.querySelector(".acc-rm").onclick = function () {
+          if (!window.confirm("Remove all access for " + e + "?")) return;
+          sb.rpc("revoke_admin", { p_email: e }).then(function (r) { admMsg(r.error, r.error ? r.error.message : e + ": removed"); loadAdmins(); loadActivity(); });
         };
       });
     });
   }
   $("adm-add").onclick = function () {
-    var e = $("adm-email").value.trim();
-    sb.rpc("grant_admin", { p_email: e }).then(function (r) {
-      $("adm-msg").className = "msg " + (r.error ? "bad" : "ok");
-      $("adm-msg").textContent = r.error ? r.error.message : e + ": " + r.data;
+    var e = $("adm-email").value.trim(), role = $("adm-role").value;
+    sb.rpc("grant_access", { p_email: e, p_role: role }).then(function (r) {
+      admMsg(r.error, r.error ? r.error.message : e + ": " + (r.data === "granted" ? "access given" : "invited") + " as " + (role === "admin" ? "Admin" : "Tester"));
       if (!r.error) $("adm-email").value = "";
       loadAdmins(); loadActivity();
     });
