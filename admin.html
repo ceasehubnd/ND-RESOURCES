@@ -104,7 +104,9 @@
     ["summary","Short description (shown on the dashboard card)","text"],
     ["video_url","Video URL (Synthesia)","url"],["video_seconds","Video length (seconds)","number"],
     ["pretest_url","Pre-test Qualtrics link","url"],["posttest_url","Post-test Qualtrics link","url"],
-    ["pretest_survey_id","Pre-test survey ID (SV_…)","text"],["posttest_survey_id","Post-test survey ID (SV_…)","text"]];
+    ["pretest_survey_id","Pre-test survey ID (SV_…)","text"],["posttest_survey_id","Post-test survey ID (SV_…)","text"],
+    ["followup_url","Follow-up survey Qualtrics link (optional)","url"],["followup_days","Follow-up opens this many days after the post-test","number"],
+    ["followup_survey_id","Follow-up survey ID (SV_…)","text"]];
   var MODULES = [], RES = {};
 
   function pageUrl(m) {
@@ -206,7 +208,7 @@
     var msg = d.querySelector("[data-msg]"), patch = {};
     Array.prototype.forEach.call(d.querySelectorAll("[data-f]"), function (el) {
       var v = el.value.trim(); var f = el.getAttribute("data-f");
-      patch[f] = v === "" ? null : (f === "video_seconds" || f === "tier" ? parseInt(v, 10) : v);
+      patch[f] = v === "" ? (f === "followup_days" ? 14 : null) : (f === "video_seconds" || f === "tier" || f === "followup_days" ? parseInt(v, 10) : v);
     });
     if (!patch.title) { msg.className = "msg bad"; msg.textContent = "Title is required"; return; }
     msg.className = "msg"; msg.textContent = "Saving…";
@@ -243,11 +245,11 @@
     sb.from("evaluation_pairs").select("*").order("module_slug").then(function (r) {
       if (r.error) { $("progress").textContent = r.error.message; return; }
       if (!r.data.length) { $("progress").innerHTML = "<p class='mf-note'>No one has started a module yet.</p>"; return; }
-      $("progress").innerHTML = "<table><tr><th>Participant</th><th>Module</th><th>Pre-test</th><th>Video</th><th>Post-test</th><th>Pre response</th><th>Post response</th><th>Who</th></tr>" +
+      $("progress").innerHTML = "<table><tr><th>Participant</th><th>Module</th><th>Pre-test</th><th>Video</th><th>Post-test</th><th>Pre response</th><th>Post response</th><th>Follow-up</th><th>Follow-up response</th><th>Who</th></tr>" +
         r.data.map(function (p) {
           return "<tr><td class='mono'>" + esc(p.participant_id) + "</td><td>" + esc(p.module_slug) + "</td><td>" + when(p.pretest_completed_at) +
             "</td><td>" + when(p.video_completed_at) + "</td><td>" + when(p.posttest_completed_at) + "</td><td class='mono'>" +
-            esc(p.pre_response_id || "") + "</td><td class='mono'>" + esc(p.post_response_id || "") + "</td><td>" + (p.team ? "<span class='mf-note'>Team (test)</span>" : "Clinician") + "</td></tr>";
+            esc(p.pre_response_id || "") + "</td><td class='mono'>" + esc(p.post_response_id || "") + "</td><td>" + when(p.followup_completed_at) + "</td><td class='mono'>" + esc(p.followup_response_id || "") + "</td><td>" + (p.team ? "<span class='mf-note'>Team (test)</span>" : "Clinician") + "</td></tr>";
         }).join("") + "</table>";
     });
   }

@@ -127,10 +127,48 @@
         .catch(function (e) { rs.disabled = false; window.alert(e.message); });
     };
     var pane = document.getElementById("mf-pane");
+    renderFollowup();
     if (current === 1) surveyStep(pane, "pre");
     else if (current === 2) videoStep(pane, m);
     else if (current === 3) surveyStep(pane, "post");
     else pane.innerHTML = "<h3>Module complete ✓</h3><p class='mf-note'>Pre-test, video and post-test are all recorded. Thank you.</p>";
+  }
+
+
+  // ---------------------------------------------------------------- follow-up survey (after the post-test)
+  function renderFollowup() {
+    var old = document.getElementById("mf-follow"); if (old) old.remove();
+    var m = state && state.module;
+    if (!m || !m.has_followup || !state.posttest_completed_at) return;
+    var due = state.followup_due_at ? new Date(state.followup_due_at) : null;
+    var ready = due && new Date(state.server_now) >= due;
+    var el = document.createElement("div"); el.id = "mf-follow"; el.className = "mf-pane"; el.style.marginTop = "12px";
+    if (state.followup_completed_at) {
+      el.innerHTML = "<h3>Follow-up survey</h3><p class='mf-note'>Completed ✓ Thank you.</p>";
+    } else if (!ready) {
+      el.innerHTML = "<h3>Follow-up survey</h3><p class='mf-note'>We will ask you a few questions " + m.followup_days +
+        " days after your post-test. It opens on <b>" + esc(due ? due.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : "") +
+        "</b>. Come back to this page then; it is linked to your participant ID.</p>";
+    } else {
+      el.innerHTML = "<h3>Follow-up survey</h3><p class='mf-note'>It is time for your follow-up questions. They are linked to your earlier answers by your participant ID.</p>" +
+        "<div class='mf-row'><button class='primary' id='mf-fgo'>Open the follow-up survey</button><span class='mf-err' id='mf-ferr'></span></div><div id='mf-fbox'></div>";
+    }
+    box.appendChild(el);
+    var go = document.getElementById("mf-fgo");
+    if (go) go.onclick = function () {
+      rpc("start_assessment", { p_module: slug, p_kind: "followup" }).then(function (r) {
+        if (r.status === "completed") return load();
+        document.getElementById("mf-fbox").innerHTML = "<div class='mf-row' style='justify-content:space-between;margin:10px 0'><b>Follow-up survey</b><a href='" + esc(r.url) +
+          "' target='_blank' rel='noopener'>Open in a new tab ↗</a></div><iframe class='mf-survey' src='" + esc(r.url) + "' title='Survey'></iframe>" +
+          "<p class='mf-note'>Waiting for Qualtrics to confirm your response… This updates by itself after you submit.</p>";
+        clearInterval(poll);
+        poll = setInterval(function () {
+          rpc("module_state", { p_module: slug }).then(function (s) {
+            if (s.followup_completed_at) { clearInterval(poll); state = s; render(); }
+          }).catch(function () {});
+        }, 4000);
+      }).catch(function (e) { document.getElementById("mf-ferr").textContent = e.message || "Could not open the survey."; });
+    };
   }
 
   // ---------------------------------------------------------------- surveys

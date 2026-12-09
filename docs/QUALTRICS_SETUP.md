@@ -64,3 +64,14 @@ Admin page → **Modules** → open the module → paste the pre-test and post-t
 - Opening a survey does not count. Only a Qualtrics response with `completed = 1` that matches the attempt counts.
 - The video counts only after at least 90% of its length has passed, measured by both the page and the server.
 - Each Qualtrics response is stored once (by ResponseID). Unmatched responses are stored and shown to admins, but unlock nothing.
+
+## Follow-up survey (optional, e.g. 2 weeks after the post-test)
+
+Set it up exactly like the post-test, in its own Qualtrics survey:
+
+1. Survey flow, Embedded Data at the very top: `pid`, `mid`, `type`, `aid` (add `pre_aid` if you like). Set `completed` = `1` at the end of the flow.
+2. Workflow: "Survey response" -> Web Service, the same cURL as the other surveys (it already sends `pid`, `mid`, `type`, `aid`).
+3. Turn off any end-of-survey redirect.
+4. In the admin panel open the module and fill in **Follow-up survey Qualtrics link**. **Follow-up opens this many days after the post-test** defaults to 14. Use 0 to test right after a post-test.
+
+The site passes `type=followup`. The participant ID is the same one used for the pre- and post-test, so all three responses line up in the Progress table.
