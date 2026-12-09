@@ -112,7 +112,7 @@
 
   function resourcesHtml(slug) {
     var list = RES[slug] || [];
-    return "<div class='res'><b>Additional resources</b> <span class='mf-note'>(shown on the module page)</span>" +
+    return "<div class='res'><b>Additional resources</b> <span class='mf-note'>(shown on the module page — click <b>Add link</b> or <b>Upload file</b>; Save also adds them)</span>" +
       (list.length ? "<table>" + list.map(function (r) {
         return "<tr><td>" + (r.kind === "file" ? "📄 " : "🔗 ") + esc(r.label) + "</td><td class='mono'>" +
           esc(r.kind === "file" ? r.storage_path.split("/").pop() : r.url) + "</td><td style='text-align:right'>" +
@@ -157,8 +157,9 @@
     function reopen() { loadModules(); loadActivity(); setTimeout(function () {
       var x = $("modules").querySelector("details[data-slug='" + slug + "']"); if (x) x.open = true; }, 400); }
     d.querySelector("[data-add='link']").onclick = function () {
-      var label = d.querySelector("[data-r='label']").value.trim(), url = d.querySelector("[data-r='url']").value.trim();
-      if (!label || !/^https:\/\//.test(url)) return say("Enter a label and a link starting with https://");
+      var url = d.querySelector("[data-r='url']").value.trim();
+      var label = d.querySelector("[data-r='label']").value.trim() || url.replace(/^https:\/\/(www\.)?/, "").split("/")[0];
+      if (!/^https:\/\//.test(url)) return say("Enter a link starting with https://");
       sb.from("module_resources").insert({ module_slug: slug, kind: "link", label: label, url: url,
         sort_order: (RES[slug] || []).length }).then(function (r) { if (r.error) return say(r.error.message); reopen(); });
     };
@@ -197,6 +198,10 @@
     sb.from("modules").update(patch).eq("slug", d.getAttribute("data-slug")).select().then(function (r) {
       if (r.error || !r.data || !r.data.length) { msg.className = "msg bad"; msg.textContent = r.error ? r.error.message : "Not saved"; return; }
       msg.className = "msg ok"; msg.textContent = "Saved"; loadActivity();
+      // A link or file typed into "Additional resources" is saved with the module too.
+      var url = d.querySelector("[data-r='url']").value.trim(), file = d.querySelector("[data-r='file']").files[0];
+      if (url) d.querySelector("[data-add='link']").click();
+      else if (file) d.querySelector("[data-add='file']").click();
     });
   }
 
