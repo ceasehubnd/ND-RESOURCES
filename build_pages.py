@@ -13,6 +13,7 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <script src="../auth.js"></script>
+<script src="../module.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>{title} — NDQuits Dashboard</title>
 <link rel="stylesheet" href="../styles.css" />
@@ -35,6 +36,7 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="crumb"><a href="../index.html">Dashboard</a> · {section}</div>
   <h1 class="page-title">{title}</h1>
   <p class="lede">{lede}</p>
+  <div id="module-flow" hidden></div>
   <div class="card">
     {body}
   </div>
@@ -50,6 +52,94 @@ TEMPLATE = """<!DOCTYPE html>
 """
 
 PAGES = {
+    "aap-act-model.html": {
+        "section": "CME Module · Tier 1",
+        "title": "AAP Recommendations and ACT Model",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "ecig-knowns-unknowns.html": {
+        "section": "CME Module · Tier 1",
+        "title": "E-cigarettes: Knowns and Unknowns",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "mental-health-nicotine.html": {
+        "section": "CME Module · Tier 1",
+        "title": "Mental Health and Nicotine",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "nicotine-pouches-emerging.html": {
+        "section": "CME Module · Tier 1",
+        "title": "Nicotine Pouches and Emerging Products",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "oral-cessation-medications.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Oral cessation medications",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "aarc-screening-tools.html": {
+        "section": "CME Module · Tier 2",
+        "title": "AAR/C and screening tools",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "clinician-health-reasons.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Clinician-focused health reasons to quit",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "billing-coding-documentation.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Billing, coding, and documentation",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "clinical-workflow-ehr.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Clinical workflow, EHR, and documentation",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "systems-change-policy.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Systems change, policy, and standing orders",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
+    "motivational-interviewing.html": {
+        "section": "CME Module · Tier 2",
+        "title": "Motivational interviewing",
+        "lede": "Module in development",
+        "body": """
+<p class="muted">Content for this module is in development.</p>
+"""
+    },
     "screening-script.html": {
         "section": "Treatment Algorithm · Step 1",
         "title": "AAP Screening Script",
@@ -573,8 +663,6 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
   <li>Most youth users are interested in quitting but are rarely asked.</li>
 </ul>
 
-<div class="callout">After watching, complete the 4-question post-test below to claim your credit.</div>
-<button class="primary">Take post-test</button>
 """
     },
     "cme-health-effects.html": {
@@ -596,7 +684,6 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
   <li><strong>Oral:</strong> gum recession, pouch-related lesions.</li>
   <li><strong>Mental health:</strong> bidirectional association with anxiety and depression.</li>
 </ul>
-<button class="primary">Start module</button>
 """
     },
     "cme-2.html": {
@@ -610,7 +697,6 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
   <li>Use confidential, non-judgmental motivational interviewing prompts.</li>
   <li>Document screening using ICD-10 codes that support billing.</li>
 </ul>
-<button class="primary">Start module</button>
 """
     },
     "cme-penn-state.html": {
@@ -629,24 +715,28 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
 <p>The Index removes the cognitive load of converting JUUL pods, Elf Bar puffs, or Zyn pouches to mg/day. A single score does the work.</p>
 
 <p>Reference: <a href="penn-state-index.html">Penn State Dependence Index quick page</a>.</p>
-<button class="primary">Start module</button>
+"""
+    },
+    "cme-3-evidence.html": {
+        "section": "CME Module",
+        "title": "Evidence Behind AAP Off-Label Recommendations",
+        "lede": "0.25 AMA PRA Category 1 Credit™ · 3–5 minutes",
+        "body": """
+<h3>Learning objectives</h3>
+<p class="muted">Learning objectives for this module will be added soon.</p>
 """
     },
     "cme-3.html": {
         "section": "CME Module",
-        "title": "5. NDSU Nursing — Off-Label Nicotine Replacement Therapy in Adolescents",
+        "title": "Off-Label Nicotine Replacement Therapy in Adolescents",
         "lede": "0.25 AMA PRA Category 1 Credit™ · 3–5 minutes",
         "body": """
-<div class="video-embed" style="position:relative;overflow:hidden;aspect-ratio:1920/1080;margin:0 0 20px;border-radius:8px;background:#000">
-  <iframe src="https://share.synthesia.io/embeds/videos/10064300-3b1e-496f-a34e-71598ace8c7d" loading="lazy" title="NDSU Nursing — Off-Label Nicotine Replacement Therapy in Adolescents" allowfullscreen allow="encrypted-media; fullscreen;" style="position:absolute;inset:0;width:100%;height:100%;border:none"></iframe>
-</div>
 <h3>Learning objectives</h3>
 <ul>
   <li>State the AAP recommendation for off-label NRT in adolescents.</li>
   <li>Identify which patients meet criteria.</li>
   <li>Counsel on parental consent and document shared decision-making.</li>
 </ul>
-<button class="primary">Start module</button>
 """
     },
     "cme-4.html": {
@@ -659,7 +749,6 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
   <li>Translate daily vape pod / pouch use into nicotine mg/day.</li>
   <li>Match patient nicotine load to a starting NRT regimen.</li>
 </ul>
-<button class="primary">Start module</button>
 """
     },
     "cme-adolescent-friendly.html": {
@@ -680,7 +769,6 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
   <li>State your confidentiality policy <em>before</em> asking sensitive questions.</li>
   <li>Normalize: "I ask everyone these questions — it's not because I think anything is wrong."</li>
 </ul>
-<button class="primary">Start module</button>
 """
     },
     "cme-ehr-integration.html": {
@@ -708,7 +796,6 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
   <li>% of positive screens with brief intervention</li>
   <li>Quit attempts at 3 and 6 months</li>
 </ul>
-<button class="primary">Start module</button>
 """
     },
     "cme-5.html": {
@@ -721,7 +808,6 @@ For patients &lt; 18, doses are off-label — start one strength lower and consu
   <li>Provide or refer to one-on-one counseling, and know when NDQuits (ages 18–21) is a feasible option.</li>
   <li>Build a follow-up workflow that closes the "ask → treat" gap.</li>
 </ul>
-<button class="primary">Start module</button>
 """
     },
     "cme-6.html": {

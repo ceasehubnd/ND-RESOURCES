@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script src="auth.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin — NDQuits Dashboard</title>
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="pages/_shared.css" />
+<style>
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .adm-card { background:#fff; border:1px solid #d6dee8; border-radius:12px; padding:18px; margin-bottom:18px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #e5eaf0; vertical-align:top; }
+  input, select { width:100%; padding:6px 8px; border:1px solid #c9d3df; border-radius:6px; font:inherit; font-size:13px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .msg { font-size:13px; margin-left:8px; } .ok { color:#1f7a4a; } .bad { color:#b42318; }
+  .mono { font-family:ui-monospace,monospace; font-size:12px; }
+  details summary { cursor:pointer; font-weight:600; padding:6px 0; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:8px 14px; } .grid label { font-size:12px; color:#5b6b7d; }
+</style>
+</head>
+<body class="subpage">
+<header class="topbar">
+  <div class="brand"><div class="logo">ND</div><div>
+    <h1>North Dakota Youth Tobacco &amp; Nicotine Cessation</h1><p class="sub">Admin</p></div></div>
+  <nav class="tabs"><a class="tab" href="index.html">← Back to Dashboard</a></nav>
+</header>
+<main>
+  <h1 class="page-title">Admin</h1>
+  <div id="denied" class="adm-card" hidden>You don't have admin access. Ask an existing admin to add your email.</div>
+
+  <div id="app" hidden>
+    <section class="adm-card">
+      <h2>Modules</h2>
+      <p class="mf-note">Edit video and survey links here. Changes apply immediately on this site. Video length is used to
+        check the video was watched (at least 90% of it).</p>
+      <div id="modules"></div>
+    </section>
+
+    <section class="adm-card">
+      <h2>Progress</h2>
+      <p class="mf-note">One row per clinician per module, by participant ID. Pre and post responses are paired.</p>
+      <div id="progress"></div>
+    </section>
+
+    <section class="adm-card">
+      <h2>Admins</h2>
+      <div class="row"><input id="adm-email" type="email" placeholder="name@example.org" style="max-width:320px" />
+        <button class="primary" id="adm-add">Add admin / invite</button><span class="msg" id="adm-msg"></span></div>
+      <p class="mf-note">If the person already has a confirmed account they become an admin now; otherwise they become one
+        when they sign up and confirm this email.</p>
+      <div id="admins"></div>
+    </section>
+
+    <section class="adm-card">
+      <h2>Recent activity</h2>
+      <div id="activity"></div>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  var sb;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function when(t) { return t ? new Date(t).toLocaleString() : "—"; }
+  function $(id) { return document.getElementById(id); }
+
+  function init(client) {
+    sb = client;
+    sb.rpc("is_admin").then(function (r) {
+      if (r.error || r.data !== true) { $("denied").hidden = false; return; }
+      $("app").hidden = false;
+      loadModules(); loadProgress(); loadAdmins(); loadActivity();
+    });
+  }
+
+  // ---------------------------------------------------------------- modules
+  var FIELDS = [["title","Title","text"],["status","Status","select"],["video_url","Video URL (Synthesia)","url"],
+    ["video_seconds","Video length (seconds)","number"],["pretest_url","Pre-test Qualtrics link","url"],
+    ["posttest_url","Post-test Qualtrics link","url"],["pretest_survey_id","Pre-test survey ID (SV_…)","text"],
+    ["posttest_survey_id","Post-test survey ID (SV_…)","text"]];
+
+  function loadModules() {
+    sb.from("modules").select("*").order("sort_order").then(function (r) {
+      if (r.error) { $("modules").textContent = r.error.message; return; }
+      var shownOld = false;
+      $("modules").innerHTML = "<h3 class='section-label'>Dashboard modules (Tier 1 and Tier 2)</h3>" + r.data.map(function (m) {
+        var head = "";
+        if (m.sort_order >= 100 && !shownOld) { shownOld = true;
+          head = "<h3 class='section-label' style='margin-top:18px'>Older module pages (not linked from the dashboard cards)</h3>"; }
+        var inputs = FIELDS.map(function (f) {
+          var v = m[f[0]] == null ? "" : m[f[0]], input;
+          if (f[2] === "select") input = "<select data-f='status'>" + ["published","draft","hidden"].map(function (o) {
+            return "<option" + (o === v ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>";
+          else input = "<input data-f='" + f[0] + "' type='" + f[2] + "' value='" + esc(v) + "' />";
+          return "<div><label>" + f[1] + "</label>" + input + "</div>";
+        }).join("");
+        return head + "<details data-slug='" + esc(m.slug) + "'><summary>" + esc(m.title) + " <span class='mono'>(" + esc(m.slug) +
+          ")</span></summary><div class='grid'>" + inputs + "</div><div class='row' style='margin:10px 0 14px'>" +
+          "<button class='primary'>Save</button><span class='msg'></span></div></details>";
+      }).join("");
+      Array.prototype.forEach.call($("modules").querySelectorAll("details"), function (d) {
+        d.querySelector("button").onclick = function () { saveModule(d); };
+      });
+    });
+  }
+
+  function saveModule(d) {
+    var msg = d.querySelector(".msg"), patch = {};
+    Array.prototype.forEach.call(d.querySelectorAll("[data-f]"), function (el) {
+      var v = el.value.trim(); var f = el.getAttribute("data-f");
+      patch[f] = v === "" ? null : (f === "video_seconds" ? parseInt(v, 10) : v);
+    });
+    if (!patch.title) { msg.className = "msg bad"; msg.textContent = "Title is required"; return; }
+    msg.className = "msg"; msg.textContent = "Saving…";
+    sb.from("modules").update(patch).eq("slug", d.getAttribute("data-slug")).select().then(function (r) {
+      if (r.error || !r.data || !r.data.length) { msg.className = "msg bad"; msg.textContent = r.error ? r.error.message : "Not saved"; return; }
+      msg.className = "msg ok"; msg.textContent = "Saved"; loadActivity();
+    });
+  }
+
+  // ---------------------------------------------------------------- progress
+  function loadProgress() {
+    sb.from("evaluation_pairs").select("*").order("module_slug").then(function (r) {
+      if (r.error) { $("progress").textContent = r.error.message; return; }
+      if (!r.data.length) { $("progress").innerHTML = "<p class='mf-note'>No one has started a module yet.</p>"; return; }
+      $("progress").innerHTML = "<table><tr><th>Participant</th><th>Module</th><th>Pre-test</th><th>Video</th><th>Post-test</th><th>Pre response</th><th>Post response</th></tr>" +
+        r.data.map(function (p) {
+          return "<tr><td class='mono'>" + esc(p.participant_id) + "</td><td>" + esc(p.module_slug) + "</td><td>" + when(p.pretest_completed_at) +
+            "</td><td>" + when(p.video_completed_at) + "</td><td>" + when(p.posttest_completed_at) + "</td><td class='mono'>" +
+            esc(p.pre_response_id || "") + "</td><td class='mono'>" + esc(p.post_response_id || "") + "</td></tr>";
+        }).join("") + "</table>";
+    });
+  }
+
+  // ---------------------------------------------------------------- admins
+  function loadAdmins() {
+    Promise.all([sb.from("admin_roles").select("email, granted_at").order("granted_at"),
+                 sb.from("admin_invites").select("email, invited_at, accepted_at").is("accepted_at", null)]).then(function (rs) {
+      var rows = (rs[0].data || []).map(function (a) { return [a.email, "Admin since " + when(a.granted_at)]; })
+        .concat((rs[1].data || []).map(function (i) { return [i.email, "Invited " + when(i.invited_at) + " — waiting for sign-up"]; }));
+      $("admins").innerHTML = "<table>" + rows.map(function (r) {
+        return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td><td style='text-align:right'><button class='tab' data-e='" +
+          esc(r[0]) + "'>Remove</button></td></tr>"; }).join("") + "</table>";
+      Array.prototype.forEach.call($("admins").querySelectorAll("button"), function (b) {
+        b.onclick = function () {
+          var e = b.getAttribute("data-e");
+          if (!window.confirm("Remove admin access for " + e + "?")) return;
+          sb.rpc("revoke_admin", { p_email: e }).then(function (r) { $("adm-msg").className = "msg " + (r.error ? "bad" : "ok");
+            $("adm-msg").textContent = r.error ? r.error.message : e + ": " + r.data; loadAdmins(); loadActivity(); });
+        };
+      });
+    });
+  }
+  $("adm-add").onclick = function () {
+    var e = $("adm-email").value.trim();
+    sb.rpc("grant_admin", { p_email: e }).then(function (r) {
+      $("adm-msg").className = "msg " + (r.error ? "bad" : "ok");
+      $("adm-msg").textContent = r.error ? r.error.message : e + ": " + r.data;
+      if (!r.error) $("adm-email").value = "";
+      loadAdmins(); loadActivity();
+    });
+  };
+
+  // ---------------------------------------------------------------- activity
+  function loadActivity() {
+    sb.from("activity_log").select("at, actor_email, action, target").order("at", { ascending: false }).limit(50).then(function (r) {
+      if (r.error) { $("activity").textContent = r.error.message; return; }
+      $("activity").innerHTML = "<table>" + r.data.map(function (a) {
+        return "<tr><td>" + when(a.at) + "</td><td>" + esc(a.actor_email || "system") + "</td><td>" + esc(a.action) +
+          "</td><td class='mono'>" + esc(a.target) + "</td></tr>"; }).join("") + "</table>";
+    });
+  }
+
+  if (window.NDQ_SESSION) init(window.ndqSupabase);
+  else document.addEventListener("ndq:ready", function (e) { init(e.detail.client); });
+})();
+</script>
+</body>
+</html>
